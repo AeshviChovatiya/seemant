@@ -111,6 +111,10 @@
         thanks: 'આપનો પ્રતિભાવ મળ્યો, ખૂબ ખૂબ આભાર!',
       },
 
+      // Log each visit (IP's city and network, device, browser, app) and count one vote per device
+      // in the Google Sheet at rsvp.sheetUrl. Off unless an invite turns it on.
+      tracking: { enabled: false },
+
       footer: {
         couplet: 'પારણું બંધાશે ને ગુંજશે મીઠો ટહુકો,\nઆપ સૌના આશીર્વાદથી ખીલશે આ ઘરનો મહેકતો ખૂણો.',
         line: 'અ.સૌ. પ્રિયાબેન સીમંત સંસ્કાર',

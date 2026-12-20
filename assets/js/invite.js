@@ -272,6 +272,7 @@
     setupCountdown();
     setupGuess();
     setupRsvp();
+    logVisit();
     setupShare();
     setupMusic();
     if (isPreview) window.scrollTo(0, scrollY);
@@ -376,17 +377,32 @@
     return data.rsvp.mode === 'sheet' && /^https:\/\//.test(u) ? u : '';
   }
 
-  function postToSheet(payload) {
+  function postToSheet(payload, keepalive = false) {
     const url = sheetUrl();
     if (!url) return Promise.reject(new Error('no sheet'));
-    return fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    return fetch(url, { method: 'POST', mode: 'no-cors', keepalive, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+  }
+
+  // Visitor details go to the sheet only when the invite turns tracking on (never from the Studio)
+  const V = () => window.NimantranVisitor;
+  const tracking = () => !isPreview && !isThumb && !!(data.tracking && data.tracking.enabled) && !!sheetUrl() && !!V();
+  let visitLogged = false;
+  function logVisit() {
+    if (visitLogged || !tracking()) return;
+    visitLogged = true;
+    V().get(data.slug).then((v) => postToSheet({ type: 'visit', slug: data.slug, seq: Date.now(), ...v }).catch(() => {}));
   }
 
   function setupGuess() {
     const box = $('.guess');
     if (!box) return;
-    const key = `nimantran:vote:${data.slug}`;
+    const key = `nimantran:vote:${data.slug}`; // what this browser picked
+    const sentKey = `nimantran:voteSent:${data.slug}`; // what was last sent to the sheet
     const note = $('#guessNote');
+    const store = {
+      get: (k) => { try { return isPreview ? null : localStorage.getItem(k); } catch (e) { return null; } },
+      set: (k, v) => { try { if (!isPreview) localStorage.setItem(k, v); } catch (e) { /* blocked */ } },
+    };
     let counts = null;
 
     const show = (choice) => {
@@ -399,28 +415,57 @@
         $('.guess-opt.boy .pct', box).textContent = GU.num(boyPct) + '%';
         $('.guess-opt.girl .pct', box).textContent = GU.num(100 - boyPct) + '%';
         $('.guess-bar i', box).style.width = boyPct + '%';
+        $('.guess-bar', box).style.display = '';
       } else {
         $('.guess-bar', box).style.display = 'none';
       }
     };
 
-    const saved = isPreview ? null : localStorage.getItem(key);
-    if (sheetUrl()) {
-      fetch(`${sheetUrl()}?action=counts&slug=${encodeURIComponent(data.slug)}`)
+    const saved = store.get(key);
+    if (saved && !store.get(sentKey)) store.set(sentKey, saved); // earlier visits sent every tap at once
+    if (sheetUrl() && !isPreview) {
+      // With tracking on, the sheet also says whether this device already voted (say, from another browser)
+      const who = tracking() ? V().ready(data.slug, 4000) : Promise.resolve(null);
+      who.then((v) => {
+        const q = v ? `&vid=${encodeURIComponent(v.visitorId)}&dk=${encodeURIComponent(v.deviceKey || '')}` : '';
+        return fetch(`${sheetUrl()}?action=counts&slug=${encodeURIComponent(data.slug)}${q}`);
+      })
         .then((r) => r.json())
-        .then((c) => { counts = { boy: +c.boy || 0, girl: +c.girl || 0 }; if (saved) show(saved); })
+        .then((c) => {
+          counts = { boy: +c.boy || 0, girl: +c.girl || 0 };
+          if (!store.get(key) && (c.mine === 'boy' || c.mine === 'girl')) { store.set(key, c.mine); store.set(sentKey, c.mine); }
+          const now = store.get(key);
+          if (now) show(now);
+        })
         .catch(() => {});
     }
     if (saved) show(saved);
 
+    // A vote is sent once the guest stops changing their mind, so quick back-and-forth sends one vote
+    let timer = null;
+    const send = (keepalive = false) => {
+      clearTimeout(timer); timer = null;
+      const choice = store.get(key), previous = store.get(sentKey) || '';
+      if (!choice || choice === previous || isPreview) return;
+      store.set(sentKey, choice);
+      const base = { type: 'vote', slug: data.slug, choice, previous, seq: Date.now() };
+      const go = (extra) => postToSheet({ ...base, ...extra }, keepalive).catch(() => {});
+      if (tracking()) V().ready(data.slug, 4000).then((v) => go(v || { visitorId: V().id() }));
+      else go(V() ? { visitorId: V().id() } : {});
+    };
+    const flush = () => { if (timer) send(true); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+    window.addEventListener('pagehide', flush);
+
     $$('.guess-opt', box).forEach((btn) => btn.addEventListener('click', () => {
       const choice = btn.dataset.vote;
-      const prev = isPreview ? null : localStorage.getItem(key);
+      const prev = store.get(key);
       if (prev === choice) return;
       if (counts) { if (prev) counts[prev] = Math.max(0, counts[prev] - 1); counts[choice]++; }
-      if (!isPreview) localStorage.setItem(key, choice);
-      if (!isPreview) postToSheet({ type: 'vote', slug: data.slug, choice, previous: prev || '' }).catch(() => {});
+      store.set(key, choice);
       show(choice);
+      clearTimeout(timer);
+      timer = setTimeout(send, 1500);
     }));
   }
 
