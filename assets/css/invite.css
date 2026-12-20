@@ -292,7 +292,7 @@ button { font: inherit; cursor: pointer; }
 [data-theme='patola'] .countdown div { border-radius: 4px; border-top: 4px solid #9e1a2c; }
 
 .orn { display: block; width: 120px; height: 60px; margin: 0 auto 6px; }
-.poem p { font-family: var(--font-poem); font-size: 19px; line-height: 2; font-weight: 600; color: var(--ink); }
+.poem p { font-family: var(--font-poem); font-size: clamp(15.5px, 4.5vw, 19px); line-height: 2; font-weight: 600; color: var(--ink); }
 .poem .sig { margin-top: 18px; font-size: 14.5px; color: var(--quote); font-family: var(--font-body); font-weight: 600; line-height: 1.7; }
 
 .hosts .names { font-family: var(--font-head); font-weight: 700; font-size: 21px; color: var(--ink); line-height: 1.55; }
