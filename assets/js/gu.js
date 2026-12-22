@@ -42,8 +42,8 @@
     return p ? `${p.dayPlain} ${p.month} ${p.year} • ${p.weekday}` : '';
   }
 
-  // "13:00" -> "બપોરે ૧:૦૦", "09:15" -> "સવારે ૯:૧૫"
-  function time(hhmm) {
+  // "13:00" -> "બપોરે ૧:૦૦", "09:15" -> "સવારે ૯:૧૫". `word` replaces the automatic સવારે/બપોરે/…
+  function time(hhmm, word) {
     const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || '');
     if (!m) return '';
     const h = +m[1];
@@ -53,7 +53,7 @@
     else if (h >= 12 && h < 16) period = 'બપોરે';
     else if (h >= 16 && h < 20) period = 'સાંજે';
     const h12 = h % 12 === 0 ? 12 : h % 12;
-    return `${period} ${num(String(h12))}:${num(mins)}`;
+    return `${word || period} ${num(String(h12))}:${num(mins)}`;
   }
 
   const GU = {

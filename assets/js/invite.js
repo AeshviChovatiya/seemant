@@ -125,7 +125,7 @@
   function eventCard(e, theme, pdf = false) {
     const query = e.venueEn || e.venue;
     const mapHref = e.mapUrl || (query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : '');
-    const timeText = [GU.time(e.time), e.timeSuffix].filter(Boolean).join(' ');
+    const timeText = [GU.time(e.time, e.timePeriod), e.timeSuffix].filter(Boolean).join(' ');
     let map = '';
     if (e.showMap && query && !pdf) {
       map = isPreview
