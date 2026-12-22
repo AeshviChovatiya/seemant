@@ -276,6 +276,7 @@ button { font: inherit; cursor: pointer; }
 .card .quote { color: var(--quote); font-family: var(--font-poem); font-size: 17px; margin: 16px 0 4px; line-height: 1.7; }
 .rows { margin-top: 18px; text-align: left; border-top: 1px solid var(--border); }
 .row { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 12px 2px; border-bottom: 1px dashed var(--border); align-items: start; }
+.rows:last-child .row:last-child { border-bottom: 0; padding-bottom: 2px; }
 .row .k { color: var(--accent); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); }
 .row .k .ico-svg { width: 19px; height: 19px; }
 .row .v { font-weight: 600; padding-top: 4px; }
