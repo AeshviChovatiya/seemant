@@ -485,6 +485,8 @@ body.at-cover .fab-wrap { opacity: 0; transform: translateY(16px); pointer-event
 .pdf-body .row .v { font-size: 14.5px; padding-top: 3px; }
 .pdf-body .row .lbl { display: none; }
 .pdf-body .row:last-child { border-bottom: 0; }
+[data-theme='baby-dreams'] .pdf-body:has(.card + .card) .row { padding: 5px 2px; }
+[data-theme='baby-dreams'] .pdf-body:has(.card + .card) .divider { margin-bottom: 12px; }
 .pdf-body.tight .card .quote { display: none; }
 .pdf-body.tighter .card .ico, .pdf-body.tighter .orn, .pdf-body.tighter .miniature { display: none; }
 .pdf-body.tighter .row .v small { display: none; }
